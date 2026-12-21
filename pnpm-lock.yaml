@@ -4,28 +4,22 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-overrides:
-  '@petfarm/core': file:vendor/petfarm-core-0.1.0.tgz
-  '@petfarm/assets': file:vendor/petfarm-assets-0.1.0.tgz
-  '@petfarm/overlay': file:vendor/petfarm-overlay-0.1.0.tgz
-  '@petfarm/react': file:vendor/petfarm-react-0.1.0.tgz
-
 importers:
 
   .:
     dependencies:
       '@petfarm/assets':
-        specifier: file:vendor/petfarm-assets-0.1.0.tgz
-        version: file:vendor/petfarm-assets-0.1.0.tgz
+        specifier: ^0.1.0
+        version: 0.1.0
       '@petfarm/core':
-        specifier: file:vendor/petfarm-core-0.1.0.tgz
-        version: file:vendor/petfarm-core-0.1.0.tgz
+        specifier: ^0.1.0
+        version: 0.1.0
       '@petfarm/overlay':
-        specifier: file:vendor/petfarm-overlay-0.1.0.tgz
-        version: file:vendor/petfarm-overlay-0.1.0.tgz
+        specifier: ^0.1.0
+        version: 0.1.0
       '@petfarm/react':
-        specifier: file:vendor/petfarm-react-0.1.0.tgz
-        version: file:vendor/petfarm-react-0.1.0.tgz(react@19.3.1)
+        specifier: ^0.1.0
+        version: 0.1.0(react@19.3.1)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(postgres@4.3.0)
@@ -821,21 +815,17 @@ packages:
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
 
-  '@petfarm/assets@file:vendor/petfarm-assets-0.1.0.tgz':
-    resolution: {integrity: sha512-bDsQaDgSyoaNRFZm82kcvxhnEiaB0VaYdEdQI+YC0d09xXGXjj67Uwz6reYYladolsfOpe1GCz2sIjIFJMFhsg==, tarball: file:vendor/petfarm-assets-0.1.0.tgz}
-    version: 0.1.0
+  '@petfarm/assets@0.1.0':
+    resolution: {integrity: sha512-R8jszqwUWTqKJx+cPMAqRXsefL4SAnjZseH/UupFHzh4EMKGfpmBh4DVcU7cCb2vXw1cyZS1MH34Ki2ywqEhjw==}
 
-  '@petfarm/core@file:vendor/petfarm-core-0.1.0.tgz':
-    resolution: {integrity: sha512-wa2ieGcd+AhAgQfvetoFhAKURifChBQ0nFRI302Ksa+lV+wNP4gZQoTewSWyiJKRorxstUYvcMBCevXeo65yew==, tarball: file:vendor/petfarm-core-0.1.0.tgz}
-    version: 0.1.0
+  '@petfarm/core@0.1.0':
+    resolution: {integrity: sha512-/4Q0fImCmAwfNNkFku7VeDhlaYBHbkBl18H7K/P5bQGyrzv2uDlFlNphrcZJQFzn82+3NVGnDp9GHOXui8Wr9A==}
 
-  '@petfarm/overlay@file:vendor/petfarm-overlay-0.1.0.tgz':
-    resolution: {integrity: sha512-meW+rq0aiYI3MbKZeHJPo2yWaKkm4EYAT7Hpi/kwhG6b7jlPIsYewEuuq5AS1cSBzr6tY1ILc/+z5Ncsuxy70Q==, tarball: file:vendor/petfarm-overlay-0.1.0.tgz}
-    version: 0.1.0
+  '@petfarm/overlay@0.1.0':
+    resolution: {integrity: sha512-xZuu8jdzInYft39sPqjrfGoOTWrh/kg5Lb1FU6EhQlfmNxM/rXBWn9jzGnWzK7OsSkoArpuxR56XVBHybXSU8g==}
 
-  '@petfarm/react@file:vendor/petfarm-react-0.1.0.tgz':
-    resolution: {integrity: sha512-YMG5Jd9ee8ufGM5B5/VCPpSzptZHD9Vk7bjbuk97haLSWXfvxhbr+GRrZ7bfeMWLhty+47wvhPfYkucEBZZZNg==, tarball: file:vendor/petfarm-react-0.1.0.tgz}
-    version: 0.1.0
+  '@petfarm/react@0.1.0':
+    resolution: {integrity: sha512-F0k8+uP3uzU1AE4p4eFGKgmCzIlkoEls6byK6czwLe9VmqJkr0aevgyR0ZZi9bec0LEEEaotvRgflYEizeLQvg==}
     peerDependencies:
       react: '>=18'
 
@@ -1903,20 +1893,20 @@ snapshots:
 
   '@oxc-project/types@0.163.0': {}
 
-  '@petfarm/assets@file:vendor/petfarm-assets-0.1.0.tgz': {}
+  '@petfarm/assets@0.1.0': {}
 
-  '@petfarm/core@file:vendor/petfarm-core-0.1.0.tgz': {}
+  '@petfarm/core@0.1.0': {}
 
-  '@petfarm/overlay@file:vendor/petfarm-overlay-0.1.0.tgz':
+  '@petfarm/overlay@0.1.0':
     dependencies:
-      '@petfarm/core': file:vendor/petfarm-core-0.1.0.tgz
+      '@petfarm/core': 0.1.0
       preact: 11.3.0
     transitivePeerDependencies:
       - preact-render-to-string
 
-  '@petfarm/react@file:vendor/petfarm-react-0.1.0.tgz(react@19.3.1)':
+  '@petfarm/react@0.1.0(react@19.3.1)':
     dependencies:
-      '@petfarm/overlay': file:vendor/petfarm-overlay-0.1.0.tgz
+      '@petfarm/overlay': 0.1.0
       react: 19.3.1
     transitivePeerDependencies:
       - preact-render-to-string

@@ -1,5 +1,5 @@
-// Copies the overlay's art from @petfarm/assets into public/petfarm-assets/, so the site serves it
-// itself (the overlay's default, a CDN copy of the published package, isn't there until it's on npm).
+// Copies the overlay's art from @petfarm/assets into public/petfarm-assets/, so the site serves the
+// art itself instead of loading it from petfarm.llmstudio.vn (the overlay's default).
 import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';

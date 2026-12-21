@@ -2,7 +2,7 @@
 
 Pet Farm on a server: a Next.js app with Postgres that hosts the Pet Farm overlay for many players. Each player raises chickens through daily check-ins that come from an outside system. Players can also trade online, fight each other's gardens and compete in rankings.
 
-It uses the Pet Farm library (`@petfarm/core`, `@petfarm/overlay`, `@petfarm/react`, `@petfarm/assets`) and implements its REST contract (`docs/guide/rest-contract.md` in the library repo).
+It uses the Pet Farm packages from npm (`@petfarm/core`, `@petfarm/overlay`, `@petfarm/react`, `@petfarm/assets`) and implements their [REST contract](https://petfarm.llmstudio.vn/docs/rest-contract/). The library docs are at [petfarm.llmstudio.vn](https://petfarm.llmstudio.vn/).
 
 ## Rules
 
@@ -25,20 +25,18 @@ The server runs `presets.dailyCheckin` from `@petfarm/core` with the settings in
 
 ## Setup
 
-You need Node 22 or later, pnpm 10 and Docker. The library repo must be checked out next to this one, as `../pet_farm`.
+You need Node 22 or later, pnpm 10 and Docker.
 
 ```sh
 cp .env.example .env         # then set CHECKIN_API_KEY to a long random string
 pnpm db:up                   # Postgres 17 in Docker on port 5433 (databases petfarm and petfarm_test)
-pnpm lib:sync                # builds the library in ../pet_farm, packs it into vendor/ and installs it
+pnpm install
 pnpm db:migrate
 pnpm dev                     # http://localhost:3000
 ```
 
-- `pnpm lib:sync` builds and packs `@petfarm/*` from the sibling checkout. Set `PETFARM_LIB` to use another path, and pass `--no-build` to pack what is already built.
-  - Run it again whenever the library changes.
-  - The packages are installed from tarballs (`vendor/`, not committed) until they are published to npm.
-- `pnpm dev` and `pnpm build` first copy the art from `@petfarm/assets` to `public/petfarm-assets/`.
+- `pnpm dev` and `pnpm build` first copy the art from `@petfarm/assets` to `public/petfarm-assets/`, so the site serves the art itself.
+- To try library changes that aren't published yet, build the library and link its packages, for example `pnpm link <library>/packages/overlay`. `pnpm install` goes back to the npm versions.
 - To change the schema, edit [src/server/db/schema.ts](src/server/db/schema.ts), then run `pnpm db:generate` and `pnpm db:migrate`.
 
 ## Check-ins from another system
@@ -105,3 +103,7 @@ pnpm typecheck
   - They migrate it first and empty its tables before each test.
   - They cover sessions, check-ins and deaths, farm actions, trades, fights and their rewards, the daily fight limit, rankings, opponents, garden visits and live events.
 - The `x-debug-now` header sets the server's clock. It works only when `NODE_ENV=test`.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The art the overlay shows comes from `@petfarm/assets`, under the [Pet Farm art license](https://petfarm.llmstudio.vn/docs/art/#license): it may be used only to run Pet Farm.

@@ -6,7 +6,6 @@
   "type": "module",
   "packageManager": "pnpm@10.32.1",
   "scripts": {
-    "lib:sync": "node scripts/sync-lib.mjs",
     "assets": "node scripts/copy-assets.mjs",
     "predev": "node scripts/copy-assets.mjs",
     "dev": "next dev",
@@ -20,10 +19,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@petfarm/core": "file:vendor/petfarm-core-0.1.0.tgz",
-    "@petfarm/assets": "file:vendor/petfarm-assets-0.1.0.tgz",
-    "@petfarm/overlay": "file:vendor/petfarm-overlay-0.1.0.tgz",
-    "@petfarm/react": "file:vendor/petfarm-react-0.1.0.tgz",
+    "@petfarm/assets": "^0.1.0",
+    "@petfarm/core": "^0.1.0",
+    "@petfarm/overlay": "^0.1.0",
+    "@petfarm/react": "^0.1.0",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
     "postgres": "^4.3.0",
@@ -39,12 +38,5 @@
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
-  "pnpm": {
-    "overrides": {
-      "@petfarm/core": "file:vendor/petfarm-core-0.1.0.tgz",
-      "@petfarm/assets": "file:vendor/petfarm-assets-0.1.0.tgz",
-      "@petfarm/overlay": "file:vendor/petfarm-overlay-0.1.0.tgz",
-      "@petfarm/react": "file:vendor/petfarm-react-0.1.0.tgz"
-    }
-  }
+  "license": "MIT"
 }

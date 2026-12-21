@@ -2,8 +2,6 @@ node_modules/
 .next/
 next-env.d.ts
 *.tsbuildinfo
-# The library, packed from the pet_farm checkout by `pnpm lib:sync` (until it is on npm).
-vendor/
 # The art, copied from @petfarm/assets before dev and build.
 public/petfarm-assets/
 .env
