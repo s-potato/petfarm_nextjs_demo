@@ -1,7 +1,7 @@
 // The farm itself is one JSON document (FarmState), changed only through @petfarm/core. The columns
 // beside it are copies kept for queries (rankings, opponents); saveFarm() refreshes them.
 import type { FarmState, TradeOffer } from '@petfarm/core';
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 const at = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 
@@ -81,3 +81,10 @@ export const battles = pgTable('battles', {
   index('battles_defender').on(t.defenderId, t.endedAt),
   index('battles_attacker').on(t.attackerId, t.createdAt),
 ]);
+
+/** Imported days off (PUT /api/v1/days-off): no check-in is needed on them. One calendar for the whole server. */
+export const daysOff = pgTable('days_off', {
+  /** YYYY-MM-DD, in each player's own timezone. */
+  day: date('day', { mode: 'string' }).primaryKey(),
+  name: text('name'),
+});

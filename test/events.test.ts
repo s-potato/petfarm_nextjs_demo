@@ -55,6 +55,21 @@ async function stream(p: Player) {
   };
 }
 
+describe('live events: rules', () => {
+  it('tells every open stream when the days off change', async () => {
+    const ana = await newPlayer();
+    const bo = await newPlayer();
+    const a = await stream(ana);
+    const b = await stream(bo);
+    const r = await api('PUT', '/v1/days-off', { headers: { authorization: 'Bearer test-admin-key' }, body: { days: [{ day: '2027-01-01' }] } });
+    expect(r.status).toBe(200);
+    expect(await a.next('rules')).toEqual({});
+    expect(await b.next('rules')).toEqual({});
+    await a.close();
+    await b.close();
+  });
+});
+
 describe('live events', () => {
   it('needs a token', async () => {
     expect((await api('GET', '/v1/events', { now: T0 })).status).toBe(401);

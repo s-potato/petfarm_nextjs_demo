@@ -29,6 +29,28 @@ describe('fights', () => {
     expect(after.chickens.map((c) => [c.id, c.level, c.exp])).toEqual(before.chickens.map((c) => [c.id, c.level, c.exp]));
   });
 
+  it("practice against a player's garden: no daily count, no rewards, no news for them", async () => {
+    const { ana, bo } = await pair();
+    const anaBefore = await farmOf(ana);
+    const boBefore = (await api('GET', '/v1/farm', { token: bo.token, now: T0 })).body;
+    const r = await start(ana, { mode: 'practice', opponent: 'player', opponentId: bo.userId });
+    expect(r.status).toBe(200);
+    expect(r.body.battle).toMatchObject({ mode: 'practice', opponent: 'player', opponentId: bo.userId });
+    const end = await playOut(ana, r.body.battle);
+    expect(end.battle.result).toBe('won');
+    expect(end.events.some((e) => e.type === 'pvpResult')).toBe(false);
+    const anaAfter = await farmOf(ana);
+    expect(anaAfter.battles).toEqual(anaBefore.battles);
+    expect(anaAfter.feathers).toEqual(anaBefore.feathers);
+    // The defender's farm is as it was, and they hear nothing of it.
+    const boAfter = (await api('GET', '/v1/farm', { token: bo.token, now: T0 })).body;
+    expect(boAfter.rev).toBe(boBefore.rev);
+    expect(boAfter.state.feathers).toEqual(boBefore.state.feathers);
+    expect((await api('GET', '/v1/inbox', { token: bo.token, now: T0 })).body).toEqual({ entries: [], unseen: 0 });
+    // All 10 real fights are still there.
+    expect((await pvp(ana, bo)).status).toBe(200);
+  });
+
   it('refuses a real fight against the bot, a fight against yourself, and an unknown player', async () => {
     const ana = await newPlayer();
     await giveChickens(ana, [5], 'cat');

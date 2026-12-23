@@ -11,7 +11,7 @@ export const POST = route(async (req) => {
   return Response.json(await createSession(timezone, now(req)), { status: 201 });
 });
 
-export const GET = route(async (req) => sessionOf(await requireUser(req)));
+export const GET = route(async (req) => sessionOf(await requireUser(req), now(req)));
 
 export const PATCH = route(async (req) => {
   const user = await requireUser(req);

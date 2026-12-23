@@ -15,12 +15,14 @@ describe('session', () => {
     expect(s.timezone).toBe('Asia/Ho_Chi_Minh');
     expect(s.rules).toEqual({
       preset: 'dailyCheckin',
-      overrides: expect.objectContaining({ checkin: { source: 'external', deadline: '08:00' } }),
+      overrides: expect.objectContaining({ checkin: { source: 'external', noCheckin: 'miss', deadline: '08:00', daysOff: [] } }),
     });
 
     const again = await api('GET', '/v1/session', { token: s.token });
     expect(again.status).toBe(200);
-    expect(again.body).toEqual({ userId: s.userId, displayName: s.displayName, checkinId: s.checkinId, timezone: s.timezone, rules: s.rules });
+    expect(again.body).toEqual({ userId: s.userId, displayName: s.displayName, checkinId: s.checkinId, timezone: s.timezone, rules: s.rules, features: s.features });
+    // The optional routes this server has.
+    expect(s.features).toEqual(['playerSearch', 'tradePartner']);
 
     // A new player starts with an egg in the care slot.
     const farm = await farmOf(s);

@@ -4,20 +4,26 @@ import { eq } from 'drizzle-orm';
 import type { User } from './auth';
 import { hashToken, newCheckinId, newDisplayName, newToken } from './auth';
 import { db, schema } from './db';
+import { sessionRules } from './daysOff';
 import { freshRng, insertFarm, lockFarm, saveFarm } from './farms';
-import { SERVER_RULES } from './rules';
 
 export interface SessionView {
   userId: string;
   displayName: string;
   checkinId: string;
   timezone: string;
-  rules: typeof SERVER_RULES;
+  rules: ReturnType<typeof sessionRules>;
+  /** The optional routes of the REST contract this server has. */
+  features: string[];
   token?: string;
 }
 
-export const sessionOf = (u: User): SessionView => ({
-  userId: u.id, displayName: u.displayName, checkinId: u.checkinId, timezone: u.timezone, rules: SERVER_RULES,
+/** GET /api/v1/players?q= and GET /api/v1/trades/partners/:id. */
+export const FEATURES = ['playerSearch', 'tradePartner'];
+
+export const sessionOf = (u: User, now: number): SessionView => ({
+  userId: u.id, displayName: u.displayName, checkinId: u.checkinId, timezone: u.timezone,
+  rules: sessionRules(u.timezone, now), features: FEATURES,
 });
 
 const isUniqueClash = (e: unknown): boolean => (e as { code?: string; cause?: { code?: string } })?.code === '23505'
@@ -37,7 +43,7 @@ export async function createSession(timezone: string | undefined, now: number): 
         await insertFarm(tx, createFarm({ userId: u!.id, timezone: tz, now, rng: freshRng(), ownerName: u!.displayName }), now);
         return u!;
       });
-      return { ...sessionOf(user), token };
+      return { ...sessionOf(user, now), token };
     } catch (e) {
       if (!isUniqueClash(e) || attempt >= 4) throw e;
     }
@@ -60,7 +66,7 @@ export async function updateSession(user: User, patch: { displayName?: string; n
         }
         return u!;
       });
-      return sessionOf(updated);
+      return sessionOf(updated, now);
     } catch (e) {
       if (!isUniqueClash(e) || attempt >= 4) throw e;
     }

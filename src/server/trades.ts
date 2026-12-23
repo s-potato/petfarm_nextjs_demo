@@ -122,6 +122,15 @@ export async function listPartners(user: User, now: number): Promise<TradePartne
     .filter((p) => p.chickens.length > 0);
 }
 
+/** One player to invite (found by search, or visited), with the chickens they could trade. */
+export async function partnerOf(user: User, userId: string, now: number): Promise<TradePartner> {
+  if (userId === user.id) throw notFound('player');
+  const [u] = await db().select({ name: schema.users.displayName }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  const s = u ? (await readFarms([userId], now)).get(userId)?.state : undefined;
+  if (!u || !s) throw notFound('player');
+  return { userId, displayName: u.name, chickens: tradeable(s).map((c) => publicChicken(c, rules)) };
+}
+
 // ---------------------------------------------------------------- changing
 
 async function saveAll(tx: Tx, locked: Map<string, Farm>, r: TradeResult, now: number): Promise<Map<string, Farm>> {

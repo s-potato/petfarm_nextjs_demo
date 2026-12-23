@@ -1,6 +1,7 @@
 // Route helpers: JSON answers, the error body of the REST contract, and request validation.
 import type { FarmState } from '@petfarm/core';
 import type { z } from 'zod';
+import { loadDaysOff } from './daysOff';
 
 /** A refusal or failure answered as `{ error: { code, detail } }` (plus `extra`, e.g. the farm). */
 export class ApiError extends Error {
@@ -31,10 +32,14 @@ export function uuidParam(id: string, what: string): string {
 
 type Handler<C> = (req: Request, ctx: C) => Promise<unknown>;
 
-/** Wraps a route: a returned value becomes JSON (a Response passes through); errors become the error body. */
+/**
+ * Wraps a route: a returned value becomes JSON (a Response passes through); errors become the error body.
+ * The days off are loaded first, so the rules are complete.
+ */
 export function route<C = unknown>(handler: Handler<C>): (req: Request, ctx: C) => Promise<Response> {
   return async (req, ctx) => {
     try {
+      await loadDaysOff();
       const out = await handler(req, ctx);
       if (out instanceof Response) return out;
       if (out === undefined) return new Response(null, { status: 204 });

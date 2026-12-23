@@ -20,9 +20,9 @@
   },
   "dependencies": {
     "@petfarm/assets": "^0.1.0",
-    "@petfarm/core": "^0.1.0",
-    "@petfarm/overlay": "^0.1.0",
-    "@petfarm/react": "^0.1.0",
+    "@petfarm/core": "^0.2.0",
+    "@petfarm/overlay": "^0.2.0",
+    "@petfarm/react": "^0.2.0",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
     "postgres": "^4.3.0",

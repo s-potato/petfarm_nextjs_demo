@@ -9,6 +9,8 @@ import * as events from '@/app/api/v1/events/route';
 import * as checkins from '@/app/api/v1/checkins/route';
 import * as trades from '@/app/api/v1/trades/route';
 import * as partners from '@/app/api/v1/trades/partners/route';
+import * as partner from '@/app/api/v1/trades/partners/[id]/route';
+import * as daysOff from '@/app/api/v1/days-off/route';
 import * as tradeStep from '@/app/api/v1/trades/[id]/[step]/route';
 import * as battles from '@/app/api/v1/battles/route';
 import * as current from '@/app/api/v1/battles/current/route';
@@ -31,6 +33,7 @@ const ROUTES: [string, string, Handler][] = [
   ['GET', '/v1/farm', farm.GET], ['POST', '/v1/farm/actions', actions.POST],
   ['GET', '/v1/events', events.GET], ['POST', '/v1/checkins', checkins.POST],
   ['GET', '/v1/trades', trades.GET], ['POST', '/v1/trades', trades.POST], ['GET', '/v1/trades/partners', partners.GET],
+  ['GET', '/v1/trades/partners/:id', partner.GET as Handler], ['GET', '/v1/days-off', daysOff.GET], ['PUT', '/v1/days-off', daysOff.PUT],
   ['POST', '/v1/trades/:id/:step', tradeStep.POST as Handler],
   ['POST', '/v1/battles', battles.POST], ['GET', '/v1/battles/current', current.GET],
   ['POST', '/v1/battles/:id/turn', turn.POST as Handler], ['POST', '/v1/battles/:id/forfeit', forfeit.POST as Handler],
@@ -64,6 +67,8 @@ export interface Reply<T = any> {
 export interface CallOptions {
   token?: string;
   body?: unknown;
+  /** A body sent as it is (with its own content-type header), instead of JSON. */
+  raw?: string;
   /** The server's clock for this request (x-debug-now). */
   now?: number;
   headers?: Record<string, string>;
@@ -74,10 +79,10 @@ export async function api<T = any>(method: string, path: string, o: CallOptions 
   const { handler, params } = match(method, path);
   const headers: Record<string, string> = { ...o.headers };
   if (o.token) headers.authorization = `Bearer ${o.token}`;
-  if (o.body !== undefined) headers['content-type'] = 'application/json';
+  if (o.body !== undefined && !headers['content-type']) headers['content-type'] = 'application/json';
   if (o.now !== undefined) headers['x-debug-now'] = String(o.now);
   const req = new Request(`http://farm.test/api${path}`, {
-    method, headers, body: o.body === undefined ? undefined : JSON.stringify(o.body), signal: o.signal,
+    method, headers, body: o.raw ?? (o.body === undefined ? undefined : JSON.stringify(o.body)), signal: o.signal,
   });
   const res = await handler(req, { params: Promise.resolve(params) });
   if ((res.headers.get('content-type') ?? '').startsWith('text/event-stream')) return { status: res.status, body: null as unknown as T & ErrorBody, res };

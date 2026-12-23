@@ -1,8 +1,8 @@
-// What players see of each other: opponents to fight, rankings, garden visits, and fight news.
+// What players see of each other: opponents to fight, the player search, rankings, garden visits, and fight news.
 import type { InboxEntry, OpponentSummary, PublicChicken, RankingRow, SocialAdapter } from '@petfarm/core';
 import { addDays, dayKey } from '@petfarm/core';
 import { gardenView, publicChicken, settle, teamSnapshot, totalLevel } from '@petfarm/core/server';
-import { and, asc, count, desc, eq, gt, gte, lt, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, lt, ne, or } from 'drizzle-orm';
 import type { User } from './auth';
 import { db, schema } from './db';
 import { announce } from './events';
@@ -54,6 +54,31 @@ export async function listOpponents(user: User, now: number): Promise<OpponentSu
     .from(f).innerJoin(schema.users, eq(schema.users.id, f.userId))
     .where(and(ne(f.userId, user.id), eq(f.hasTeam, true), gte(f.lastOnTimeDay, cutoff)))
     .orderBy(desc(f.totalLevel)).limit(30);
+  return summaries(user, rows, now, false);
+}
+
+/** The search text is cut to this length. */
+const SEARCH_MAX = 50;
+
+/**
+ * Players whose name contains `q` (any case) or whose Check-in ID is `q`: at most 20, never the player
+ * asking. Players without a team are found too, to visit or trade with.
+ */
+export async function searchPlayers(user: User, q: string, now: number): Promise<OpponentSummary[]> {
+  const text = q.trim().slice(0, SEARCH_MAX);
+  if (!text) return [];
+  const u = schema.users;
+  // % and _ in the text match themselves.
+  const like = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const rows = await db().select({ id: u.id, name: u.displayName })
+    .from(u).innerJoin(schema.farms, eq(schema.farms.userId, u.id))
+    .where(and(ne(u.id, user.id), or(ilike(u.displayName, like), eq(u.checkinId, text.toUpperCase()))))
+    .orderBy(desc(schema.farms.totalLevel), asc(u.createdAt)).limit(20);
+  return summaries(user, rows, now, true);
+}
+
+/** Rows for the player lists: team, record, total level, and whether a win already paid today. */
+async function summaries(user: User, rows: { id: string; name: string }[], now: number, keepNoTeam: boolean): Promise<OpponentSummary[]> {
   const farms = await readFarms([user.id, ...rows.map((r) => r.id)], now);
   const me = farms.get(user.id);
   const paid = new Set(me
@@ -64,7 +89,7 @@ export async function listOpponents(user: User, now: number): Promise<OpponentSu
     const s = farms.get(r.id)?.state;
     if (!s) return [];
     const team = teamOf(s);
-    if (team.length === 0) return [];
+    if (team.length === 0 && !keepNoTeam) return [];
     return [{
       userId: r.id, displayName: r.name, totalLevel: totalLevel(s), wins: s.battles.wins, losses: s.battles.losses,
       team, paidToday: paid.has(r.id),

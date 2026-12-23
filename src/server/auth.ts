@@ -30,12 +30,18 @@ export async function requireUser(req: Request): Promise<User> {
   return user;
 }
 
-/** The outside check-in system's key (CHECKIN_API_KEY), compared in constant time. */
-export function requireCheckinKey(req: Request): void {
-  const key = process.env.CHECKIN_API_KEY;
-  if (!key) throw new ApiError(503, 'server', 'CHECKIN_API_KEY is not set');
+/** A server key from the environment, compared in constant time. */
+function requireKey(req: Request, env: 'CHECKIN_API_KEY' | 'ADMIN_API_KEY', what: string): void {
+  const key = process.env[env];
+  if (!key) throw new ApiError(503, 'server', `${env} is not set`);
   const given = bearer(req) ?? '';
   const a = createHash('sha256').update(given).digest();
   const b = createHash('sha256').update(key).digest();
-  if (!given || !timingSafeEqual(a, b)) throw new ApiError(401, 'unauthorized', 'wrong check-in key');
+  if (!given || !timingSafeEqual(a, b)) throw new ApiError(401, 'unauthorized', `wrong ${what} key`);
 }
+
+/** The outside check-in system's key (CHECKIN_API_KEY). */
+export const requireCheckinKey = (req: Request): void => requireKey(req, 'CHECKIN_API_KEY', 'check-in');
+
+/** The key for changing the server's calendar (ADMIN_API_KEY), separate from the check-in key. */
+export const requireAdminKey = (req: Request): void => requireKey(req, 'ADMIN_API_KEY', 'admin');
