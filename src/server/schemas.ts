@@ -18,6 +18,7 @@ export const farmAction = z.discriminatedUnion('type', [
   z.object({ type: z.literal('toGarden'), chickenId: id, swapWith: id.optional() }),
   z.object({ type: z.literal('setLead'), chickenId: id }),
   z.object({ type: z.literal('reorder'), order: z.array(id).max(20) }),
+  z.object({ type: z.literal('setTeam'), team: z.array(id).max(20) }),
   z.object({ type: z.literal('collectFeathers') }),
   z.object({ type: z.literal('train'), chickenId: id, stat: z.enum(['hp', 'atk', 'def', 'spa', 'spd', 'spe']), points: z.number().int().min(1).max(1000) }),
   z.object({ type: z.literal('rename'), chickenId: id, nickname: z.string().max(80).nullable() }),
@@ -58,6 +59,13 @@ export const battleAction = z.discriminatedUnion('type', [
   z.object({ type: z.literal('move'), move }),
   z.object({ type: z.literal('switch'), index: z.number().int().min(0).max(10) }),
   z.object({ type: z.literal('continue') }),
+  // The answer to a move learned in the middle of a fight (rules that give EXP per beaten foe).
+  z.object({ type: z.literal('learn'), replace: move.nullable() }),
 ]) satisfies z.ZodType<BattleAction>;
 
-export const turnBody = z.object({ action: battleAction });
+// Doesn't compile when core has a fight action that is missing above.
+type Missing = Exclude<BattleAction['type'], z.infer<typeof battleAction>['type']>;
+true satisfies [Missing] extends [never] ? true : Missing;
+
+/** `step`: how many turns the page had seen (`history.length`). Without it nothing is checked. */
+export const turnBody = z.object({ action: battleAction, step: z.number().int().min(0).optional() });

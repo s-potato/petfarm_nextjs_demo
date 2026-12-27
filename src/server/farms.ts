@@ -3,7 +3,7 @@
 import { randomInt } from 'node:crypto';
 import type { FarmEvent, FarmState, Rng } from '@petfarm/core';
 import { mulberry32 } from '@petfarm/core';
-import { farmDay, settle, teamSnapshot, totalLevel } from '@petfarm/core/server';
+import { farmDay, fightForPlayer, settle, teamSnapshot, totalLevel } from '@petfarm/core/server';
 import { eq, inArray } from 'drizzle-orm';
 import { db, schema } from './db';
 import type { Tx } from './db';
@@ -15,6 +15,9 @@ export interface Farm {
   rev: number;
   state: FarmState;
 }
+
+/** A farm as its player may see it: a fight in it without what would tell them its next turns. */
+export const farmForPlayer = (s: FarmState): FarmState => (s.battle ? { ...s, battle: fightForPlayer(s.battle) } : s);
 
 /** Fresh randomness for one request (hatch rolls, fight seeds). */
 export const freshRng = (): Rng => mulberry32(randomInt(0, 2 ** 32 - 1));
@@ -74,12 +77,13 @@ export async function saveFarm(tx: Tx, farm: Farm, state: FarmState, now: number
 }
 
 /**
- * Brings a locked farm up to now. Saved only when something happened (a missed day, a death, feathers):
- * plain care decay is worked out again from the saved farm each time, as the overlay does.
+ * Brings a locked farm up to now. Saved only when something happened (a missed day, a death, feathers), or when a fight
+ * from an older version got its new shape and its time to finish: plain care decay is worked out again from the saved
+ * farm each time, as the overlay does.
  */
 export async function settleLocked(tx: Tx, farm: Farm, now: number): Promise<{ farm: Farm; events: FarmEvent[] }> {
   const r = settle(farm.state, now, rules);
-  if (r.events.length === 0) return { farm: { ...farm, state: r.state }, events: [] };
+  if (r.events.length === 0 && r.state.battle?.v === farm.state.battle?.v) return { farm: { ...farm, state: r.state }, events: [] };
   return { farm: await saveFarm(tx, farm, r.state, now), events: r.events };
 }
 

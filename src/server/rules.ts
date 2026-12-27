@@ -34,8 +34,6 @@ export function overridesFromEnv(env: Env = process.env) {
       // Three days in a row heals a chicken.
       streakHeal: { enabled: true },
     },
-    // Practice against the bot or another player's garden: it changes nothing.
-    battle: { practice: { opponents: ['bot', 'player'] } },
     // A won fight against a player: 1 fight point and 1 feather from their basket, once per player a day.
     ranking: { battlePointsPerWin: 1, rewardOncePerOpponentPerDay: true, stealOnWin: 1 },
   } satisfies DeepPartial<Rules>;

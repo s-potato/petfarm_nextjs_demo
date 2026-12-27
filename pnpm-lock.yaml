@@ -12,14 +12,14 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0
       '@petfarm/core':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       '@petfarm/overlay':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       '@petfarm/react':
-        specifier: ^0.2.0
-        version: 0.2.0(react@19.3.1)
+        specifier: ^0.3.0
+        version: 0.3.0(react@19.3.1)
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(postgres@4.3.0)
@@ -818,14 +818,14 @@ packages:
   '@petfarm/assets@0.1.0':
     resolution: {integrity: sha512-R8jszqwUWTqKJx+cPMAqRXsefL4SAnjZseH/UupFHzh4EMKGfpmBh4DVcU7cCb2vXw1cyZS1MH34Ki2ywqEhjw==}
 
-  '@petfarm/core@0.2.0':
-    resolution: {integrity: sha512-bKQD9d2ji/bs3i7nXg94OkL1FPpc/WJnKTjP+q81/Z2W8KoBTc00BsNOpIOGfw/4E7R/9qc16BUxsBRvsiWWmw==}
+  '@petfarm/core@0.3.0':
+    resolution: {integrity: sha512-1h/3/WRYK9g0dfgnhRGKtIn9yP0UrujL8I6m1Wcb7SPu4WGDuAqP/Lq3p5c6jXpxyIwtrjfm1D1v5Qr3Qn3CJQ==}
 
-  '@petfarm/overlay@0.2.0':
-    resolution: {integrity: sha512-e18qAp0Cm16hH/R4SpQxBKbOJERTTDLr9Z1RKXxX1BvSoCSJNu2W5oPsAQ/ERE4M/zEwbdRidOOXZjmLUrKduw==}
+  '@petfarm/overlay@0.3.0':
+    resolution: {integrity: sha512-9jvKN5wMjZ3Bb7rBwDTKCFVRbgq0K8NdcSafnCe+NC2YQP1AtwtA9WLPj37XrrwPoc6fDtabMXDOmcuXxRKouQ==}
 
-  '@petfarm/react@0.2.0':
-    resolution: {integrity: sha512-jurigN6Co+D6iQFa4okPefZZYMvwcRbOh1/ciNPCiRIx3wr4shwFyU4zlTS5npVyjp4kfbLIVZY1wJ4T8MoL8A==}
+  '@petfarm/react@0.3.0':
+    resolution: {integrity: sha512-qGVVZuUiZ2J6at/DTO8qEf7KMwuorJ9AKbyG0guLNi92zg9999d1nLfrLFWY5LSr0hWBWryv4RdViOz2v+iIiA==}
     peerDependencies:
       react: '>=18'
 
@@ -1895,18 +1895,18 @@ snapshots:
 
   '@petfarm/assets@0.1.0': {}
 
-  '@petfarm/core@0.2.0': {}
+  '@petfarm/core@0.3.0': {}
 
-  '@petfarm/overlay@0.2.0':
+  '@petfarm/overlay@0.3.0':
     dependencies:
-      '@petfarm/core': 0.2.0
+      '@petfarm/core': 0.3.0
       preact: 11.3.0
     transitivePeerDependencies:
       - preact-render-to-string
 
-  '@petfarm/react@0.2.0(react@19.3.1)':
+  '@petfarm/react@0.3.0(react@19.3.1)':
     dependencies:
-      '@petfarm/overlay': 0.2.0
+      '@petfarm/overlay': 0.3.0
       react: 19.3.1
     transitivePeerDependencies:
       - preact-render-to-string

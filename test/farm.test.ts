@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FarmState } from '@petfarm/core';
-import { DAY, HOUR, T0, api, checkIn, farmOf, newPlayer } from './api';
+import { DAY, HOUR, T0, api, checkIn, farmOf, giveChickens, newPlayer, warmEgg } from './api';
 
 const slotOf = (s: FarmState) => s.chickens.find((c) => c.id === s.slotId)!;
 
@@ -73,14 +73,27 @@ describe('check-ins from the outside system', () => {
     expect(unknown.body.error.code).toBe('notFound');
   });
 
-  it('hatches the egg on time, counts a repeat once, and calls a late one missed', async () => {
+  it('hatches the egg with the third on-time check-in', async () => {
+    const p = await newPlayer();
+    const egg = async (day: number) => {
+      expect((await checkIn(p, T0 + day * DAY)).body).toMatchObject({ onTime: true, repeated: false });
+      const c = slotOf(await farmOf(p, T0 + day * DAY));
+      return [c.status, c.incubation];
+    };
+    expect(slotOf(await farmOf(p))).toMatchObject({ status: 'egg', incubation: 0 });
+    expect(await egg(0)).toEqual(['egg', 1]);
+    expect(await egg(1)).toEqual(['egg', 2]);
+    expect((await egg(2))[0]).toBe('alive');
+  });
+
+  it('counts a repeat once, and calls a late one missed', async () => {
     const p = await newPlayer();
     const before = await api('GET', '/v1/farm', { token: p.token, now: T0 });
     const first = await checkIn(p, T0);
     expect(first.body).toEqual({ day: '2026-12-16', onTime: true, repeated: false });
     const after = await api('GET', '/v1/farm', { token: p.token, now: T0 });
     expect(after.body.rev).toBeGreaterThan(before.body.rev);
-    expect(slotOf(after.body.state).speciesId).toBeTruthy();
+    expect(slotOf(after.body.state).incubation).toBe(1);
     // The same day again, even in lower case: nothing changes.
     const again = await checkIn({ ...p, checkinId: p.checkinId.toLowerCase() }, T0 + HOUR);
     expect(again.body).toEqual({ day: '2026-12-16', onTime: true, repeated: true });
@@ -92,6 +105,7 @@ describe('check-ins from the outside system', () => {
 
   it('lets a chicken die after four missed days, seen on the next read', async () => {
     const p = await newPlayer();
+    await warmEgg(p);
     await checkIn(p, T0);
     const alive = slotOf(await farmOf(p, T0));
     expect(alive.status).toBe('alive');
@@ -106,6 +120,7 @@ describe('check-ins from the outside system', () => {
 describe('farm actions', () => {
   it("runs the player's actions, and refuses what the rules refuse with the farm", async () => {
     const p = await newPlayer();
+    await warmEgg(p);
     await checkIn(p, T0);
     const chick = slotOf(await farmOf(p));
     const ok = await api('POST', '/v1/farm/actions', { token: p.token, body: { action: { type: 'rename', chickenId: chick.id, nickname: 'Nắng' } }, now: T0 });
@@ -129,6 +144,15 @@ describe('farm actions', () => {
     expect(bad.status).toBe(400);
     expect(bad.body.error.code).toBe('invalid');
     expect((await api('POST', '/v1/farm/actions', { token: p.token, body: { nothing: true } })).status).toBe(400);
+  });
+
+  it('hands a team pick to the rules, which refuse it: here the garden is the team', async () => {
+    const p = await newPlayer();
+    const [a, b] = await giveChickens(p, [5, 6]);
+    const pick = await api('POST', '/v1/farm/actions', { token: p.token, body: { action: { type: 'setTeam', team: [b, a] } }, now: T0 });
+    expect(pick.status).toBe(422);
+    expect(pick.body.error.code).toBe('featureOff');
+    expect((await api('POST', '/v1/farm/actions', { token: p.token, body: { action: { type: 'setTeam', team: 'all' } } })).status).toBe(400);
   });
 
   it('keeps the language the player picks', async () => {

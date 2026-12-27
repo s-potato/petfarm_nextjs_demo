@@ -1,5 +1,6 @@
 'use server';
 // The check-in simulator's action: records a check-in the way POST /api/v1/checkins does, without the key.
+import { refresh } from 'next/cache';
 import { recordCheckin } from '@/server/checkins';
 import { ApiError } from '@/server/http';
 
@@ -14,6 +15,7 @@ export async function checkIn(_prev: CheckinState | null, form: FormData): Promi
   if (!id) return { ok: false, text: 'Enter a Check-in ID.' };
   try {
     const r = await recordCheckin(id, Date.now());
+    refresh();
     const when = r.onTime ? 'on time' : 'late (counts as a missed day)';
     return { ok: true, text: r.repeated ? `${id} already checked in on ${r.day} (${when}).` : `${id} checked in for ${r.day}: ${when}.` };
   } catch (e) {

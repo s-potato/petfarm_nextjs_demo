@@ -1,5 +1,5 @@
 // Calls the app's route handlers the way HTTP would, by method and path, as in the REST contract.
-import type { FarmState } from '@petfarm/core';
+import type { BattleState, FarmState } from '@petfarm/core';
 import { spawnChickens } from '@petfarm/core/debug';
 import { seededRng } from '@petfarm/core';
 import * as session from '@/app/api/v1/session/route';
@@ -75,6 +75,32 @@ export interface CallOptions {
   signal?: AbortSignal;
 }
 
+/**
+ * What a fight in an answer tells that its player must not know: the seed, a foe that hasn't been out, a foe's numbers
+ * and moves, or how long a sleep lasts. Every answer in every test is checked.
+ */
+export function leaks(answer: unknown, path = ''): string[] {
+  if (!answer || typeof answer !== 'object') return [];
+  if ('foe' in answer && 'player' in answer && 'history' in answer) {
+    const b = answer as BattleState;
+    const out: string[] = [];
+    const say = (what: string) => out.push(`${path}: ${what}`);
+    if (b.seed !== 0 || b.rng !== 0) say('seed');
+    if (b.aiSkill !== undefined) say('aiSkill');
+    for (const f of [...b.player.team, ...b.foe.team]) {
+      if (f.sleepTurns !== 0) say('sleepTurns');
+      if (f.effects?.confusion?.turns !== undefined) say('confusion turns');
+    }
+    b.foe.team.forEach((f, i) => {
+      const seen = b.foe.active.includes(i) || f.facedBy.length > 0 || f.hp <= 0;
+      if (!seen && (!f.hidden || f.speciesId || f.level || f.ref || f.stats.hp !== 1)) say(`foe ${i}, not out yet`);
+      if (f.moves.length || f.nature || f.passive || f.friendship || f.stats.atk || f.genes.hp || f.training.hp) say(`numbers of foe ${i}`);
+    });
+    return out;
+  }
+  return Object.entries(answer).flatMap(([k, v]) => leaks(v, `${path}/${k}`));
+}
+
 export async function api<T = any>(method: string, path: string, o: CallOptions = {}): Promise<Reply<T>> {
   const { handler, params } = match(method, path);
   const headers: Record<string, string> = { ...o.headers };
@@ -87,7 +113,10 @@ export async function api<T = any>(method: string, path: string, o: CallOptions 
   const res = await handler(req, { params: Promise.resolve(params) });
   if ((res.headers.get('content-type') ?? '').startsWith('text/event-stream')) return { status: res.status, body: null as unknown as T & ErrorBody, res };
   const text = await res.text();
-  return { status: res.status, body: (text ? JSON.parse(text) : null) as T & ErrorBody, res };
+  const answer = text ? JSON.parse(text) : null;
+  const told = leaks(answer);
+  if (told.length) throw new Error(`${method} ${path} tells too much: ${told.join('; ')}`);
+  return { status: res.status, body: answer as T & ErrorBody, res };
 }
 
 /** 07:30 on 16 Dec 2026 in Ho Chi Minh City (UTC+7): before the 08:00 deadline. */
@@ -116,6 +145,9 @@ export async function farmOf(p: Player, now = T0): Promise<FarmState> {
   return (await api('GET', '/v1/farm', { token: p.token, now })).body.state as FarmState;
 }
 
+/** The farm as the server keeps it, with the whole fight. */
+export const savedFarm = (p: Player): Promise<FarmState> => db().transaction(async (tx) => (await lockFarm(tx, p.userId)).state);
+
 /** Changes a farm directly, outside the rules (test setup). */
 export async function editFarm(p: Player, change: (s: FarmState) => void, now = T0): Promise<FarmState> {
   return db().transaction(async (tx) => {
@@ -124,6 +156,11 @@ export async function editFarm(p: Player, change: (s: FarmState) => void, now = 
     change(s);
     return (await saveFarm(tx, f, s, now)).state;
   });
+}
+
+/** Brings the player's egg to one check-in before it hatches. */
+export async function warmEgg(p: Player, now = T0): Promise<void> {
+  await editFarm(p, (s) => { s.chickens.find((c) => c.id === s.slotId)!.incubation = rules.hatch.count - 1; }, now);
 }
 
 /** Hatches chickens straight into the garden (then storage) at these levels; their ids, in order. */

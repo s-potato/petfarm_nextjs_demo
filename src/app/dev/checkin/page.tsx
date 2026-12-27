@@ -29,7 +29,7 @@ export default async function DevCheckin() {
   const players = await db()
     .select({ name: schema.users.displayName, id: schema.users.checkinId, state: schema.farms.state })
     .from(schema.users).innerJoin(schema.farms, eq(schema.farms.userId, schema.users.id))
-    .orderBy(desc(schema.farms.updatedAt)).limit(20);
+    .orderBy(desc(schema.farms.updatedAt)).limit(50);
   return (
     <main>
       <h1>Check-in simulator</h1>
@@ -69,7 +69,7 @@ export default async function DevCheckin() {
           <tbody>{upcoming.map((d) => <tr key={d}><td><code>{d}</code></td><td>{names.get(d) ?? ''}</td></tr>)}</tbody>
         </table>
       )}
-      <p className="note"><a href="/">Back to the farm</a></p>
+      <p className="note"><a href="/dev/accounts">Sample players</a> · <a href="/">Back to the farm</a></p>
     </main>
   );
 }

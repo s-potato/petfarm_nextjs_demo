@@ -5,7 +5,7 @@ import { db, schema } from '@/server/db';
 import { EVERYONE, announce } from '@/server/events';
 import { parseIcs } from '@/server/ics';
 import { checkinFromEnv, overridesFromEnv } from '@/server/rules';
-import { DAY, HOUR, T0, api, checkIn, farmOf, newPlayer } from './api';
+import { DAY, HOUR, T0, api, checkIn, farmOf, newPlayer, warmEgg } from './api';
 
 const admin = { authorization: 'Bearer test-admin-key' };
 const put = (body: unknown, query = '') => api('PUT', `/v1/days-off${query}`, { headers: admin, body });
@@ -87,6 +87,7 @@ describe('days off: import', () => {
 describe('days off: the rules', () => {
   it('cost nothing on a day off, and a late check-in there keeps the streak', async () => {
     const p = await newPlayer();
+    await warmEgg(p);
     await checkIn(p, T0);
     const slot = (s: Awaited<ReturnType<typeof farmOf>>) => s.chickens.find((c) => c.id === s.slotId)!;
     const before = slot(await farmOf(p, T0));

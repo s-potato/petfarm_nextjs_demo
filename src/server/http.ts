@@ -2,6 +2,7 @@
 import type { FarmState } from '@petfarm/core';
 import type { z } from 'zod';
 import { loadDaysOff } from './daysOff';
+import { farmForPlayer } from './farms';
 
 /** A refusal or failure answered as `{ error: { code, detail } }` (plus `extra`, e.g. the farm). */
 export class ApiError extends Error {
@@ -17,7 +18,7 @@ export class ApiError extends Error {
 
 /** A refusal by the game's rules (422), with the farm as it is when there is one. */
 export function refused(error: { code: string; detail?: string }, farm?: { rev: number; state: FarmState }): ApiError {
-  return new ApiError(422, error.code, error.detail, farm ? { rev: farm.rev, state: farm.state } : undefined);
+  return new ApiError(422, error.code, error.detail, farm ? { rev: farm.rev, state: farmForPlayer(farm.state) } : undefined);
 }
 
 export const notFound = (what: string) => new ApiError(404, 'notFound', what);

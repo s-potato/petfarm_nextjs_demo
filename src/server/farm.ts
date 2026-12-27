@@ -2,21 +2,24 @@
 import type { FarmAction, FarmEvent } from '@petfarm/core';
 import { apply } from '@petfarm/core/server';
 import type { User } from './auth';
+import { endLateFights } from './battles';
 import { db } from './db';
 import type { Farm } from './farms';
-import { freshRng, lockFarm, saveFarm, settleLocked } from './farms';
+import { farmForPlayer, freshRng, lockFarm, saveFarm, settleLocked } from './farms';
 import { rules } from './rules';
 import { FIGHT_ACTIONS, farmAction } from './schemas';
 import { ApiError, refused } from './http';
 
 export async function getFarm(user: User, now: number): Promise<{ rev: number; savedAt: number; state: Farm['state'] }> {
+  await endLateFights(now, user.id);
   return db().transaction(async (tx) => {
     const { farm } = await settleLocked(tx, await lockFarm(tx, user.id), now);
-    return { rev: farm.rev, savedAt: now, state: farm.state };
+    return { rev: farm.rev, savedAt: now, state: farmForPlayer(farm.state) };
   });
 }
 
 export async function runAction(user: User, raw: { type: string }, now: number): Promise<{ rev: number; state: Farm['state']; events: FarmEvent[] }> {
+  await endLateFights(now, user.id);
   return db().transaction(async (tx) => {
     const farm = await lockFarm(tx, user.id);
     if (FIGHT_ACTIONS.has(raw.type)) {
@@ -32,6 +35,6 @@ export async function runAction(user: User, raw: { type: string }, now: number):
       throw refused(r.error, kept);
     }
     const saved = await saveFarm(tx, farm, r.state, now);
-    return { rev: saved.rev, state: saved.state, events: r.events };
+    return { rev: saved.rev, state: farmForPlayer(saved.state), events: r.events };
   });
 }

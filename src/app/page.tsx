@@ -15,10 +15,10 @@ export default function Home() {
       <p>Quên một ngày, gà mất 25% chăm sóc, và có thể cả một con trong vườn. Điểm danh ba ngày liền thì một con được hồi sức.</p>
 
       <h2>Chơi cùng mọi người</h2>
-      <p>Đổi gà ở tab <b>Trao đổi</b>, chọi với vườn của người khác ở tab <b>Chọi</b> (10 trận thật mỗi ngày), và xem ai đứng đầu ở tab <b>Xếp hạng</b>.</p>
+      <p>Đổi gà ở tab <b>Trao đổi</b>, chọi với vườn của người khác ở tab <b>Chọi</b> (10 lượt mỗi ngày), và xem ai đứng đầu ở tab <b>Xếp hạng</b>.</p>
 
       {process.env.NODE_ENV !== 'production' && (
-        <p className="note">Đang phát triển: <a href="/dev/checkin">giả lập hệ thống điểm danh</a>.</p>
+        <p className="note">Đang phát triển: <a href="/dev/accounts">tài khoản mẫu</a> · <a href="/dev/checkin">giả lập hệ thống điểm danh</a>.</p>
       )}
       <Farm />
     </main>

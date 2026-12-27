@@ -13,20 +13,22 @@ The server runs `presets.dailyCheckin` from `@petfarm/core` with the settings in
   - A day without a check-in is a missed day too. With `CHECKIN_NO_CHECKIN=skip` it costs nothing instead and keeps the streak; only a late check-in is a missed day.
   - With `CHECKIN_DEADLINE=none` there is no deadline: a check-in any time that day is on time.
   - **Days off** cost nothing in either mode, and an on-time check-in on one still counts. See [Days off](#days-off).
+- **Eggs** hatch after 3 on-time check-ins.
 - **Care.**
   - A missed day takes 25% care from the chicken in the care slot. There is a 25% chance it also takes 25% from a garden or storage chicken.
   - When the slot holds an egg or a dead chicken, the strike lands on a garden or storage chicken instead.
   - A chicken dies at 0 care.
   - A level-up refills care.
-  - At level 10, every 10 check-ins refill care.
+  - At level 10, every 10 EXP refills care, from check-ins and fights alike.
   - Three on-time days in a row heal a chicken by 25%.
 - **Fights.**
-  - Practice fights, against the bot or another player's garden, change nothing. A practice fight against a player uses none of the 10 daily fights and doesn't show in their news.
-  - Fights against other players' gardens are real: each player gets 10 a day.
+  - Practice fights against the bot, Easy or Hard, change nothing and use none of the 10 daily fights. Practice against other players is off. To turn it on, set `battle: { practice: { opponents: ['bot', 'player'] } }` in the settings; `['player']` turns the bot off.
+  - Fights against other players' gardens are real: each player gets 10 a day, and can fight each opponent once a day. `battle: { real: { oncePerOpponentPerDay: false } }` allows more.
   - Only the first win of the day gives EXP: +1 to each team chicken.
   - A win also takes 1 feather from the loser's basket and gives 1 fight point. This pays once per opponent per day.
+  - A player can leave a fight and come back to it, also from another device. A real fight that isn't finished within 24 hours is lost, and the other player gets the win.
 - **Trade** is on: players can make a direct offer or an open one.
-- **Finding players.** Fight → Chọi người and Trade → Tạo mới have a search by name or Check-in ID. A visited garden offers a practice fight and a trade invite.
+- **Finding players.** Fight → Chọi người and Trade → Tạo mới have a search by name or Check-in ID. A visited garden offers a fight and a trade invite.
 
 ## Setup
 
@@ -52,7 +54,18 @@ pnpm dev                     # http://localhost:3000
   | `CHECKIN_NO_CHECKIN` | `miss` (default): a day without a check-in is a missed day. `skip`: it costs nothing. |
   | `CHECKIN_DEADLINE` | `08:00` (default), any `HH:MM`, or `none` |
 
+- To update a database from before 0.3.0, run `node scripts/fill-passives.mjs` once. It writes a field that 0.3.0 adds to each chicken and that has no effect yet. The server also works without it. Add `--dry-run` to only count.
 - To change the schema, edit [src/server/db/schema.ts](src/server/db/schema.ts), then run `pnpm db:generate` and `pnpm db:migrate`.
+
+## Sample players
+
+In development, [/dev/accounts](http://localhost:3000/dev/accounts) makes 27 sample players and lets you play as any of them. Each one is ready for something to try: a full barn with all 26 species, an egg about to hatch, a chicken one missed day from dying, a fight that was left half-way (come back to it, also from another browser), one that ran out of time, or trade offers in every state. The page says what each is for.
+
+- **Reset.** The same button puts the sample players back as they were. Other players stay as they are; only their open trades and fights with a sample player end.
+- **Check-ins.** Some sample players live in another timezone, chosen when the data is made, so they can still check in on time. Nobody checks in for them, so after a day or two their chickens lose care: make the data again.
+- **Your own player.** The browser remembers it while you play as a sample, and the page has a button to go back. To play as two at once, open a private window.
+- **Safety.** Anyone can sign in as a sample player, so the data is made only in development and only in a database on this machine.
+- The players are described in [src/server/dev/accounts.ts](src/server/dev/accounts.ts), and what their farms hold is in [src/server/dev/seed.ts](src/server/dev/seed.ts). The last days are played through the server's own functions, with earlier times.
 
 ## Check-ins from another system
 
@@ -136,6 +149,8 @@ Rules in code go in `CODE_DAYS_OFF` in [src/server/rules.ts](src/server/rules.ts
 - **Fights.**
   - A fight runs inside the attacker's farm, with the seeded engine.
   - The defender's garden is copied when the fight starts, and the bot plays it.
+  - The database keeps the fight whole. Every answer goes through `fightForPlayer` first, so a player can't read the seed or the foe's hidden chickens. The tests check this on every answer they get.
+  - `endLateFights` ends the real fights that ran out of time, before each request that shows or changes a farm.
   - The rewards of a real fight go to both farms in one transaction. A unique index allows only one paid win per opponent per day.
 
 ## Serving the overlay to other sites
@@ -151,7 +166,7 @@ pnpm typecheck
 
 - The tests call the route handlers directly, against the `petfarm_test` database.
   - They migrate it first and empty its tables before each test.
-  - They cover sessions, check-ins and deaths, the check-in modes and days off, farm actions, trades, fights and their rewards, the daily fight limit, rankings, opponents, player search, garden visits and live events.
+  - They cover sessions, check-ins and deaths, the check-in modes and days off, farm actions, trades, fights and their rewards, leaving a fight and coming back, the daily fight limit, rankings, opponents, player search, garden visits, live events and the sample players.
 - The `x-debug-now` header sets the server's clock. It works only when `NODE_ENV=test`.
 
 ## License

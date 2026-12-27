@@ -5,6 +5,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--bg); }
 main { max-width: 720px; margin: 0 auto; padding: 40px 24px 160px; }
+main.wide { max-width: 1000px; }
 h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; }
 h2 { font-size: 20px; margin: 32px 0 8px; }
 p { margin: 0 0 12px; }
@@ -26,3 +27,13 @@ th { color: var(--muted); font-weight: 500; }
 .ok { color: #1a7f37; }
 .late { color: #cf222e; }
 @media (prefers-color-scheme: dark) { .ok { color: #3fb950; } .late { color: #f85149; } }
+.samples { list-style: none; margin: 16px 0; padding: 0; font-size: 15px; }
+.samples li { display: grid; grid-template: 'who what today acts' / 200px 1fr 130px 116px; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.samples .who { grid-area: who; }
+.samples .what { grid-area: what; }
+.samples .today { grid-area: today; }
+.samples .acts { grid-area: acts; display: grid; gap: 6px; align-content: start; }
+.samples .acts button { width: 100%; white-space: nowrap; }
+@media (max-width: 760px) {
+  .samples li { grid-template: 'who acts' 'today acts' 'what what' / 1fr 116px; }
+}

@@ -5,6 +5,7 @@ import { gardenView, publicChicken, settle, teamSnapshot, totalLevel } from '@pe
 import { and, asc, count, desc, eq, gt, gte, ilike, lt, ne, or } from 'drizzle-orm';
 import type { User } from './auth';
 import { db, schema } from './db';
+import { endLateFights } from './battles';
 import { announce } from './events';
 import { dayOf, readFarms, saveFarm } from './farms';
 import { notFound } from './http';
@@ -19,6 +20,7 @@ const INBOX_MS = 7 * 24 * HOUR;
  * lists count the deaths and missed days of players who are away. Farms in use are skipped.
  */
 export async function settleIdleFarms(now: number, batch = 100): Promise<number> {
+  await endLateFights(now);
   return db().transaction(async (tx) => {
     const f = schema.farms;
     const rows = await tx.select({ userId: f.userId, rev: f.rev, state: f.state }).from(f)
@@ -102,7 +104,7 @@ export async function rankings(user: User, by: 'level' | 'battle', now: number):
   await settleIdleFarms(now);
   const f = schema.farms;
   const col = by === 'level' ? f.totalLevel : f.battlePoints;
-  const rows = await db().select({ userId: f.userId, displayName: schema.users.displayName, value: col })
+  const rows = await db().select({ userId: f.userId, displayName: schema.users.displayName, value: col, wins: f.wins, losses: f.losses })
     .from(f).innerJoin(schema.users, eq(schema.users.id, f.userId))
     .where(gt(col, 0)).orderBy(desc(col), asc(schema.users.createdAt)).limit(50);
   const top: RankingRow[] = [];
@@ -110,10 +112,10 @@ export async function rankings(user: User, by: 'level' | 'battle', now: number):
     const prev = top[i - 1];
     top.push({ ...r, rank: prev && prev.value === r.value ? prev.rank : i + 1 });
   });
-  const [mine] = await db().select({ value: col }).from(f).where(eq(f.userId, user.id)).limit(1);
+  const [mine] = await db().select({ value: col, wins: f.wins, losses: f.losses }).from(f).where(eq(f.userId, user.id)).limit(1);
   // Nothing to rank yet: no row, as in the list and in garden visits.
   if (!mine || mine.value <= 0) return { top, me: null };
-  return { top, me: { rank: await rankOf(by, mine.value), userId: user.id, displayName: user.displayName, value: mine.value } };
+  return { top, me: { rank: await rankOf(by, mine.value), userId: user.id, displayName: user.displayName, ...mine } };
 }
 
 /** 1 + the number of players ahead. */
@@ -143,6 +145,7 @@ export async function visitGarden(userId: string, now: number): Promise<Awaited<
 
 /** Fights other players started against this player's garden, newest first. */
 export async function inbox(user: User, now: number): Promise<{ entries: InboxEntry[]; unseen: number }> {
+  await endLateFights(now, user.id);
   const b = schema.battles;
   const rows = await db().select({
     battleId: b.id, attackerId: b.attackerId, attackerName: schema.users.displayName, result: b.result, stolen: b.stolen, endedAt: b.endedAt,

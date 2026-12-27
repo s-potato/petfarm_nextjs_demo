@@ -84,11 +84,12 @@ const tradeable = (s: FarmState): Chicken[] =>
 export async function listOffers(user: User, now: number): Promise<TradeOfferView[]> {
   const t = schema.tradeOffers;
   const mine = or(eq(t.creatorId, user.id), eq(t.targetId, user.id), eq(t.responderId, user.id));
-  const rows = await db().select({ offer: t.offer }).from(t).where(or(
+  const rows = await db().select({ offer: t.offer, updatedAt: t.updatedAt }).from(t).where(or(
     and(mine, or(inArray(t.status, LIVE), gt(t.updatedAt, new Date(now - KEEP_FINISHED_MS)))),
     and(eq(t.kind, 'open'), eq(t.status, 'OPEN'), ne(t.creatorId, user.id)),
   )).orderBy(desc(t.createdAt)).limit(100);
-  let offers = rows.map((r) => r.offer);
+  // Offers from before 0.3.0 don't know when they ended: that was their last change.
+  let offers = rows.map(({ offer: o, updatedAt }) => (LIVE.includes(o.status) ? o : { closedAt: o.completedAt ?? updatedAt.getTime(), ...o }));
 
   // Offers that can't complete any more (a chicken died, or went to the care slot): cancel them.
   const live = offers.filter((o) => LIVE.includes(o.status));
@@ -161,7 +162,7 @@ async function cancelStale(offerId: string, now: number): Promise<TradeOffer | n
     const o = await lockOffer(tx, offerId);
     if (!LIVE.includes(o.status)) return null;
     const locked = await lockFarms(tx, partiesOf(o));
-    const r = cancelOffer(o, o.creatorId, Object.fromEntries([...locked].map(([k, f]) => [k, f.state])));
+    const r = cancelOffer(o, o.creatorId, Object.fromEntries([...locked].map(([k, f]) => [k, f.state])), 'cancel', now);
     if (r.error) return null;
     await saveAll(tx, locked, r, now);
     await writeOffer(tx, r.offer, now);
@@ -213,7 +214,7 @@ export async function stepOffer(user: User, offerId: string, step: TradeStep, ch
         r = acceptDirect(o, state(o.creatorId), state(o.targetId), now, rules);
         break;
       case 'decline':
-        r = declineOffer(o, user.id, all);
+        r = declineOffer(o, user.id, all, now);
         break;
       case 'counter':
         if (!chickenId) throw new ApiError(400, 'invalid', 'chickenId');
@@ -225,10 +226,10 @@ export async function stepOffer(user: User, offerId: string, step: TradeStep, ch
         break;
       case 'reject-counter':
         if (user.id !== o.creatorId) throw notAllowed();
-        r = cancelOffer(o, user.id, all, 'rejectCounter');
+        r = cancelOffer(o, user.id, all, 'rejectCounter', now);
         break;
       case 'cancel':
-        r = cancelOffer(o, user.id, all, 'cancel');
+        r = cancelOffer(o, user.id, all, 'cancel', now);
         break;
     }
     if (r.error) throw refused(r.error);

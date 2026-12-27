@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OpponentSummary, RankingRow } from '@petfarm/core';
-import { DAY, HOUR, T0, api, checkIn, editFarm, farmOf, giveChickens, newPlayer } from './api';
+import { DAY, HOUR, T0, api, checkIn, editFarm, farmOf, giveChickens, newPlayer, warmEgg } from './api';
 import { playOut, pvp } from './fight';
 
 interface Rankings {
@@ -25,14 +25,16 @@ describe('rankings', () => {
     expect(level.body.top.map((r) => [r.displayName, r.value, r.rank])).toEqual([
       [ana.displayName, 10, 1], [bo.displayName, 10, 1], [cy.displayName, 3, 3],
     ]);
-    expect(level.body.me).toEqual({ userId: cy.userId, displayName: cy.displayName, value: 3, rank: 3 });
+    expect(level.body.me).toEqual({ userId: cy.userId, displayName: cy.displayName, value: 3, rank: 3, wins: 0, losses: 0 });
     expect((await api<Rankings>('GET', '/v1/rankings?by=level', { token: di.token, now: T0 })).body.me).toBeNull();
 
     await editFarm(bo, (s) => { s.battles.points = 2; });
-    await editFarm(cy, (s) => { s.battles.points = 5; });
+    await editFarm(cy, (s) => { Object.assign(s.battles, { points: 5, wins: 7, losses: 4 }); });
     const battle = await api<Rankings>('GET', '/v1/rankings?by=battle', { token: bo.token, now: T0 });
     expect(battle.body.top.map((r) => [r.userId, r.value, r.rank])).toEqual([[cy.userId, 5, 1], [bo.userId, 2, 2]]);
-    expect(battle.body.me).toMatchObject({ userId: bo.userId, rank: 2 });
+    // Fights won and lost come along.
+    expect(battle.body.top[0]).toMatchObject({ wins: 7, losses: 4 });
+    expect(battle.body.me).toMatchObject({ userId: bo.userId, rank: 2, wins: 0, losses: 0 });
     expect((await api<Rankings>('GET', '/v1/rankings?by=battle', { token: ana.token, now: T0 })).body.me).toBeNull();
 
     expect((await api('GET', '/v1/rankings?by=wealth', { token: ana.token, now: T0 })).status).toBe(400);
@@ -66,6 +68,7 @@ describe('opponents', () => {
     await giveChickens(bo, [4], 'cat');
     await giveChickens(cy, [4], 'cat');
     // Bo checks in on time; Cy late; Di never, and has no chickens.
+    await warmEgg(bo);
     expect((await checkIn(bo, T0)).body.onTime).toBe(true);
     expect((await checkIn(cy, T0 + 2 * HOUR)).body.onTime).toBe(false);
     await checkIn(ana, T0);
